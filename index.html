@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Odyssey: From Counting to Chaos & MIT Calculus</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & BASE STYLES (Zero External Dependencies)
+       ========================================================================== */
+    :root {
+      --bg-deep: #070b14;
+      --bg-mid: #0f172a;
+      --glass: rgba(15, 23, 42, 0.62);
+      --glass-light: rgba(255, 255, 255, 0.05);
+      --glass-hover: rgba(255, 255, 255, 0.10);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 15% 10%, #16223d 0%, var(--bg-deep) 55%, #04070d 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* Ambient background glow that shifts with active World */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(circle at 75% 20%, var(--accent-glow), transparent 50%);
+      opacity: 0.45;
+      transition: background 0.5s ease;
+    }
+
+    /* ==========================================================================
+       LAYOUT SHELL: SIDEBAR + MAIN STAGE
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar / World Map */
+    .sidebar {
+      background: rgba(7, 11, 20, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar-header {
+      padding: 20px 18px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .close-drawer-btn {
+      display: none;
+      background: var(--glass-light);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .world-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px 24px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+
+    .world-group {
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+
+    .world-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .world-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .world-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    .chapter-item {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.83rem;
+      text-align: left;
+      transition: all 0.18s ease;
+      margin-bottom: 3px;
+    }
+
+    .chapter-item:hover {
+      background: var(--glass-hover);
+      color: var(--text-main);
+    }
+
+    .chapter-item.active {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .chap-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      opacity: 0.7;
+      min-width: 18px;
+    }
+
+    .chap-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chap-stars {
+      font-size: 0.72rem;
+      letter-spacing: 1px;
+      color: #fbbf24;
+      white-space: nowrap;
+    }
+
+    .chap-stars .empty {
+      color: rgba(255,255,255,0.18);
+    }
+
+    /* Main Stage */
+    .main-stage {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 18px 26px 40px;
+      max-width: 1020px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Top HUD */
+    .top-hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      margin-bottom: 20px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-btn {
+      display: none;
+      background: var(--glass-light);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      background: var(--glass-light);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-ghost:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: #06101f;
+      padding: 9px 18px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease;
+      box-shadow: 0 4px 18px var(--accent-glow);
+    }
+
+    .btn-accent:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    /* Chapter Banner & Mode Tabs */
+    .chapter-hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .world-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .chapter-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .tab-bar {
+      display: flex;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #06101f;
+      font-weight: 700;
+    }
+
+    /* Glass Card */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Visualizer Panel */
+    .viz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .viz-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .viz-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .viz-controls input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+      width: 120px;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      height: 220px;
+      background: rgba(4, 8, 18, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Codex / Story Lesson */
+    .codex-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .codex-story h3, .codex-formula h3 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .codex-story p {
+      font-size: 0.95rem;
+      color: #e2e8f0;
+      margin-bottom: 12px;
+    }
+
+    .formula-box {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: #fff;
+      margin-bottom: 10px;
+      white-space: pre-line;
+    }
+
+    .codex-footer {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Puzzle Stage */
+    .puzzle-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .boss-pill {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.75rem;
+      display: none;
+    }
+
+    .puzzle-progress {
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .puzzle-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .question-box {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      margin-bottom: 18px;
+      font-size: 1.18rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .opt-btn {
+      background: var(--glass-light);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: all 0.16s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      background: var(--glass-hover);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .opt-key {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      background: rgba(255,255,255,0.09);
+      color: var(--text-muted);
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .opt-btn.correct {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--success);
+      color: #d1fae5;
+    }
+
+    .opt-btn.wrong {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+      color: #fee2e2;
+    }
+
+    /* Quick Input Mode */
+    .input-wrap {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .quick-input {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 1.05rem;
+      font-family: var(--font-mono);
+      width: 260px;
+      max-width: 100%;
+      outline: none;
+    }
+
+    .quick-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .puzzle-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .shortcut-tip {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .feedback-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      display: none;
+    }
+
+    .feedback-box.hint {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+    }
+
+    .feedback-box.ok {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    .feedback-box.err {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    /* Chapter Complete Summary */
+    .chapter-summary {
+      text-align: center;
+      padding: 20px 10px;
+      display: none;
+    }
+
+    .summary-stars {
+      font-size: 2.4rem;
+      color: #fbbf24;
+      margin-bottom: 10px;
+      letter-spacing: 6px;
+    }
+
+    .summary-stars .empty { color: rgba(255,255,255,0.18); }
+
+    /* Modal (Certificate & Confirm Reset) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 15, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #0d1526;
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      max-width: 620px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.65);
+      text-align: center;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .cert-border {
+      border: 2px dashed rgba(251, 191, 36, 0.5);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 18px;
+      background: radial-gradient(circle at top, rgba(251, 191, 36, 0.08), transparent 65%);
+    }
+
+    .cert-rank {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #fbbf24;
+      margin: 8px 0;
+    }
+
+    .cert-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .cert-stat {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .cert-stat strong {
+      display: block;
+      font-size: 1.2rem;
+      color: #fff;
+    }
+
+    .cert-stat span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 920px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 300px;
+        z-index: 50;
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .menu-btn, .close-drawer-btn {
+        display: inline-block;
+      }
+      .codex-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .main-stage { padding: 12px; }
+      .options-grid { grid-template-columns: 1fr; }
+      .chapter-title { font-size: 1.35rem; }
+      .cert-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow" id="ambientGlow"></div>
+
+  <div class="app-shell">
+    <!-- SIDEBAR: WORLD MAP -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div>
+          <div class="brand-title">MATH ODYSSEY</div>
+          <div class="brand-sub">Counting → Chaos & MIT 18.01</div>
+        </div>
+        <button class="close-drawer-btn" id="closeDrawerBtn">✕</button>
+      </div>
+      <div class="world-list" id="worldList"></div>
+    </aside>
+
+    <!-- MAIN STAGE -->
+    <main class="main-stage">
+      <!-- TOP HUD -->
+      <header class="top-hud">
+        <div class="hud-left">
+          <button class="menu-btn" id="menuBtn">☰ World Map</button>
+          <div class="hud-stats">
+            <div class="stat-pill">⚡ <span id="xpVal">0</span> XP</div>
+            <div class="stat-pill">🔥 <span id="streakVal">0</span> Streak</div>
+            <div class="stat-pill">★ <span id="starsVal">0</span> / 57</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-ghost" id="certBtn">🏆 Mastery</button>
+          <button class="btn-ghost" id="resetBtn" title="Reset Progress">↺</button>
+        </div>
+      </header>
+
+      <!-- CHAPTER HEADER & TABS -->
+      <section class="chapter-hero">
+        <div>
+          <div class="world-badge" id="worldBadge">World 1 • Numbers</div>
+          <h1 class="chapter-title" id="chapterTitle">1. Counting & Place Value</h1>
+        </div>
+        <div class="tab-bar">
+          <button class="tab-btn active" id="tabCodex">📖 Codex / Lesson</button>
+          <button class="tab-btn" id="tabPuzzles">🧩 Puzzles (3)</button>
+        </div>
+      </section>
+
+      <!-- LIVE INTERACTIVE CANVAS VISUALIZER -->
+      <section class="card">
+        <div class="viz-header">
+          <div class="viz-title" id="vizTitle">Interactive Visualizer</div>
+          <div class="viz-controls" id="vizControls"></div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="vizCanvas"></canvas>
+        </div>
+      </section>
+
+      <!-- VIEW 1: CODEX / STORY CARD -->
+      <section class="card" id="codexView">
+        <div class="codex-grid">
+          <div class="codex-story">
+            <h3>History & Intuition</h3>
+            <p id="codexStory"></p>
+          </div>
+          <div class="codex-formula">
+            <h3>Key Formulas & Rules</h3>
+            <div class="formula-box" id="codexFormula"></div>
+          </div>
+        </div>
+        <div class="codex-footer">
+          <button class="btn-accent" id="startPuzzlesBtn">Enter Chapter Puzzles →</button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PUZZLES -->
+      <section class="card" id="puzzleView" style="display:none;">
+        <div id="puzzleActiveArea">
+          <div class="puzzle-meta">
+            <span id="puzzleCounter">Puzzle 1 of 3</span>
+            <span class="boss-pill" id="bossPill">★ CHAPTER BOSS</span>
+          </div>
+          <div class="puzzle-progress">
+            <div class="puzzle-progress-fill" id="puzzleProgressFill"></div>
+          </div>
+
+          <div class="question-box" id="questionBox"></div>
+
+          <div class="options-grid" id="optionsGrid"></div>
+
+          <div class="input-wrap" id="inputWrap" style="display:none;">
+            <input type="text" class="quick-input" id="quickInput" placeholder="Type answer..." autocomplete="off" />
+            <button class="btn-accent" id="submitInputBtn">Submit</button>
+          </div>
+
+          <div class="puzzle-actions">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <button class="btn-ghost" id="hintBtn">💡 Hint (H)</button>
+              <span class="shortcut-tip">Keys: 1–4 select • H hint • Enter next</span>
+            </div>
+            <button class="btn-accent" id="nextPuzzleBtn" style="display:none;">Next Puzzle →</button>
+          </div>
+
+          <div class="feedback-box" id="feedbackBox"></div>
+        </div>
+
+        <div class="chapter-summary" id="chapterSummary">
+          <div class="summary-stars" id="summaryStars"></div>
+          <h2 id="summaryHeadline" style="margin-bottom:8px;">Chapter Conquered!</h2>
+          <p id="summarySub" style="color:var(--text-muted); margin-bottom:20px;"></p>
+          <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+            <button class="btn-ghost" id="retryChapBtn">↺ Replay Chapter</button>
+            <button class="btn-accent" id="nextChapBtn">Next Chapter →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MASTERY CERTIFICATE MODAL -->
+  <div class="modal-backdrop" id="certModal">
+    <div class="modal-card">
+      <div class="cert-border">
+        <div style="font-size:0.8rem; letter-spacing:2px; color:var(--text-muted); text-transform:uppercase;">
+          Math Odyssey Mastery Transcript
+        </div>
+        <div class="cert-rank" id="certRank">Apprentice Counter</div>
+        <p id="certDesc" style="font-size:0.9rem; color:#cbd5e1;"></p>
+        <div class="cert-grid">
+          <div class="cert-stat"><strong id="certStars">0 / 57</strong><span>Total Stars</span></div>
+          <div class="cert-stat"><strong id="certXP">0</strong><span>Total XP</span></div>
+          <div class="cert-stat"><strong id="certChaps">0 / 19</strong><span>Chapters Cleared</span></div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:center; gap:10px;">
+        <button class="btn-accent" id="closeCertBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRMATION MODAL (No confirm() used) -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-card" style="max-width:400px;">
+      <h3 style="margin-bottom:10px;">Reset All Progress?</h3>
+      <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:20px;">
+        This will clear your XP, streak, and all earned stars across the 19 chapters.
+      </p>
+      <div style="display:flex; justify-content:center; gap:10px;">
+        <button class="btn-ghost" id="cancelResetBtn">Cancel</button>
+        <button class="btn-accent" id="confirmResetBtn" style="background:var(--danger); border-color:var(--danger); color:#fff;">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. DATA: 6 WORLDS, 19 CHAPTERS, 57 HANDCRAFTED PUZZLES
+       ========================================================================== */
+    const WORLDS = [
+      { id: 0, name: "World 1: Numbers", color: "#38bdf8", glow: "rgba(56,189,248,0.35)" },
+      { id: 1, name: "World 2: Algebra", color: "#a855f7", glow: "rgba(168,85,247,0.35)" },
+      { id: 2, name: "World 3: Geometry", color: "#10b981", glow: "rgba(16,185,129,0.35)" },
+      { id: 3, name: "World 4: Trigonometry", color: "#f59e0b", glow: "rgba(245,158,11,0.35)" },
+      { id: 4, name: "World 5: Calculus (MIT 18.01)", color: "#f43f5e", glow: "rgba(244,63,94,0.35)" },
+      { id: 5, name: "World 6: Probability & Weird Math", color: "#ec4899", glow: "rgba(236,72,153,0.35)" }
+    ];
+
+    const CHAPTERS = [
+      // ---------------- WORLD 1: NUMBERS ----------------
+      {
+        id: 0, world: 0, title: "Counting & Place Value", viz: "placeValue",
+        story: "Our modern numerals (0–9) originated in ancient India as Brahmi numerals and spread worldwide as the Hindu-Arabic positional system. Instead of inventing endless symbols like Roman numerals, every step to the left multiplies a digit's value by 10. Order of Operations (PEMDAS/BODMAS) ensures everyone on Earth evaluates expressions identically.",
+        formula: "342 = 3×10² + 4×10¹ + 2×10⁰\nOrder: Parentheses → Exponents → Mult/Div → Add/Sub",
+        puzzles: [
+          {
+            type: "mcq", q: "In the base-10 number 4,705, what is the exact value of the digit 7?",
+            opts: ["7", "70", "700", "7,000"], ans: 2,
+            hint: "Count the places from the right: ones, tens, hundreds, thousands.",
+            explain: "The 7 sits in the hundreds place (10²), so its value is 7 × 100 = 700."
+          },
+          {
+            type: "input", q: "Evaluate using Order of Operations (PEMDAS):   14 − 2 × 5",
+            ans: ["4"],
+            hint: "Multiply 2 × 5 first, then subtract that result from 14.",
+            explain: "2 × 5 = 10, and 14 − 10 = 4."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: Evaluate   (3 + 5)² ÷ 4 − 2 × 3",
+            opts: ["10", "12", "42", "14"], ans: 0,
+            hint: "Parentheses (8), then Exponent (8²=64), then Division (64÷4=16) and Multiplication (2×3=6).",
+            explain: "(8)² ÷ 4 − 6 = 64 ÷ 4 − 6 = 16 − 6 = 10."
+          }
+        ]
+      },
+      {
+        id: 1, world: 0, title: "Zero & Negative Numbers", viz: "numberLine",
+        story: "In 628 CE, Indian mathematician Brahmagupta wrote the first formal rules for Zero (Shunya) and negative numbers, describing them as 'fortunes' (positive) and 'debts' (negative). On a number line, adding moves right and subtracting moves left—crossing zero takes you below sea level or into debt.",
+        formula: "a − b = a + (−b)\n(−) × (−) = (+)\nBrahmagupta: Debt × Debt = Fortune",
+        puzzles: [
+          {
+            type: "input", q: "A submarine is at −40 meters (below sea level) and rises 15 meters. What is its new elevation?",
+            ans: ["-25", "-25m"],
+            hint: "Start at −40 and add 15 (move 15 steps right toward zero).",
+            explain: "−40 + 15 = −25 meters."
+          },
+          {
+            type: "mcq", q: "Evaluate:   6 − (−9)",
+            opts: ["−3", "3", "15", "−15"], ans: 2,
+            hint: "Subtracting a negative (removing a debt) is the same as adding!",
+            explain: "6 − (−9) = 6 + 9 = 15."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: Evaluate   (−3) × (−4) − (−2)³",
+            opts: ["4", "20", "−20", "18"], ans: 1,
+            hint: "(−3)×(−4) = +12, and (−2)³ = (−2)(−2)(−2) = −8.",
+            explain: "12 − (−8) = 12 + 8 = 20."
+          }
+        ]
+      },
+      {
+        id: 2, world: 0, title: "Irrational Numbers & Pi", viz: "piCircle",
+        story: "The ancient Pythagoreans believed every number was a neat fraction. Legend says when Hippasus proved √2 cannot be written as a fraction, they were horrified! Even more famous is π (Pi ≈ 3.14159...), the ratio of a circle's circumference to its diameter—an infinite, non-repeating decimal.",
+        formula: "C = πd = 2πr\nA = πr²\nIrrational: cannot be written as p/q",
+        puzzles: [
+          {
+            type: "mcq", q: "Which of the following numbers is IRRATIONAL?",
+            opts: ["0.75", "22/7", "√2", "−19"], ans: 2,
+            hint: "22/7 is only an approximation of π—it is still a fraction!",
+            explain: "√2 ≈ 1.41421356... never terminates or repeats, so it is irrational."
+          },
+          {
+            type: "mcq", q: "A circle has radius r = 5. What is its exact circumference?",
+            opts: ["5π", "10π", "25π", "20π"], ans: 1,
+            hint: "Use C = 2πr.",
+            explain: "With r = 5, C = 2 × π × 5 = 10π."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: If a circle's area is 36π, what is its circumference?",
+            opts: ["6π", "12π", "18π", "36π"], ans: 1,
+            hint: "First solve πr² = 36π to find the radius r, then plug r into 2πr.",
+            explain: "r² = 36 → r = 6. Therefore C = 2π(6) = 12π."
+          }
+        ]
+      },
+      {
+        id: 3, world: 0, title: "Imaginary & Complex Numbers", viz: "complexPlane",        story: "What number squared equals −1? No real number can, so mathematicians defined i = √(−1). Multiplying by i rotates a number 90° counterclockwise on the 2D Argand complex plane! This unlocks quantum mechanics, AC circuits, and Euler's breathtaking identity: e^(iπ) + 1 = 0.",
+        formula: "i = √(−1),  i² = −1,  i³ = −i,  i⁴ = 1\n(a + bi) + (c + di) = (a+c) + (b+d)i\ne^(iπ) + 1 = 0",
+        puzzles: [
+          {
+            type: "mcq", q: "What is the value of i² + i⁴?",
+            opts: ["0", "−2", "2", "i"], ans: 0,
+            hint: "Recall i² = −1 and i⁴ = (i²)² = 1.",
+            explain: "i² + i⁴ = −1 + 1 = 0."
+          },
+          {
+            type: "mcq", q: "Multiply and simplify:   (2 + 3i)(1 − i)",
+            opts: ["2 − 3i", "5 + i", "−1 + i", "5 − i"], ans: 1,
+            hint: "FOIL it: 2 − 2i + 3i − 3i², and remember i² = −1.",
+            explain: "2 + i − 3(−1) = 2 + i + 3 = 5 + i."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: Using Euler's Identity e^(iπ) + 1 = 0, what is the value of e^(iπ) + i²?",
+            opts: ["0", "−2", "2", "−1 − i"], ans: 1,
+            hint: "From Euler's Identity, e^(iπ) = −1. What is i²?",
+            explain: "e^(iπ) = −1 and i² = −1, so −1 + (−1) = −2."
+          }
+        ]
+      },
+
+      // ---------------- WORLD 2: ALGEBRA ----------------
+      {
+        id: 4, world: 1, title: "Letters & Equations", viz: "balanceScale",
+        story: "In 9th-century Baghdad, Muhammad ibn Musa al-Khwarizmi wrote 'Al-Jabr', giving Algebra its name. An equation is a balanced scale: whatever operation you perform on the left side, you must perform identically on the right to isolate the mystery variable x.",
+        formula: "ax + b = c  ⇒  x = (c − b) / a\nClear fractions by multiplying both sides by the denominator.",
+        puzzles: [
+          {
+            type: "input", q: "Solve for x:   3x − 7 = 14",
+            ans: ["7"],
+            hint: "Add 7 to both sides, then divide by 3.",
+            explain: "3x = 21 → x = 7."
+          },
+          {
+            type: "mcq", q: "Solve for x:   (2x − 1) / 3 = x + 4",
+            opts: ["−13", "13", "−11", "5"], ans: 0,
+            hint: "Multiply both sides by 3 first: 2x − 1 = 3(x + 4).",
+            explain: "2x − 1 = 3x + 12 → subtract 2x and 12 → x = −13."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: Solve for x:   (x + 2)/4 + (x − 1)/2 = 3",
+            opts: ["2", "4", "6", "8"], ans: 1,
+            hint: "Multiply the entire equation by 4 to eliminate all fractions.",
+            explain: "(x + 2) + 2(x − 1) = 12 → 3x = 12 → x = 4."
+          }
+        ]
+      },
+      {
+        id: 5, world: 1, title: "The Cubic Equation Soap Opera", viz: "cubicCurve",
+        story: "16th-century Italy witnessed math's wildest drama! Scipione del Ferro secretly solved the depressed cubic (x³ + px = q). Niccolò Tartaglia rediscovered it and hid the formula in a secret poem. Gerolamo Cardano swore a sacred oath not to reveal it—then published it in 'Ars Magna' (1545) after his student Lodovico Ferrari found del Ferro's old notes, sparking a bitter feud!",
+        formula: "Depressed Cubic:  x³ + px = q\nCardano's Formula: x = ∛(q/2 + √D) + ∛(q/2 − √D)\nwhere D = (q/2)² + (p/3)³",
+        puzzles: [
+          {
+            type: "mcq", q: "Who published the cubic formula in 'Ars Magna' (1545), breaking his oath to Tartaglia?",
+            opts: ["Euclid", "Gerolamo Cardano", "Isaac Newton", "Leonhard Euler"], ans: 1,
+            hint: "His student Lodovico Ferrari also solved the quartic equation.",
+            explain: "Gerolamo Cardano published Tartaglia's and del Ferro's cubic solution in Ars Magna."
+          },
+          {
+            type: "input", q: "Find the real integer root x of the depressed cubic:   x³ + 6x = 20",
+            ans: ["2"],
+            hint: "Test small positive integers: try x = 1, 2, 3.",
+            explain: "2³ + 6(2) = 8 + 12 = 20. So x = 2!"
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: To turn y³ + 3y² + 2y = 5 into a depressed cubic (no squared term), what substitution eliminates y²?",
+            opts: ["y = x − 1", "y = x + 1", "y = x − 3", "y = 3x"], ans: 0,
+            hint: "For y³ + ay² + ..., always substitute y = x − a/3.",
+            explain: "Here a = 3, so y = x − 3/3 = x − 1 cancels the squared term cleanly."
+          }
+        ]
+      },
+      {
+        id: 6, world: 1, title: "Exponents & Logarithms", viz: "expLog",
+        story: "Exponents represent repeated multiplication, and negative/fractional exponents encode reciprocals and roots. In 1614, John Napier invented logarithms to turn tedious multiplication into simple addition. Today, eˣ and ln(x) are inverse operations—the heartbeat of compound growth and calculus.",
+        formula: "xᵃ · xᵇ = xᵃ⁺ᵇ   |   x⁻ⁿ = 1/xⁿ   |   x^(1/n) = ⁿ√x\nln(eˣ) = x   |   e^(ln x) = x",
+        puzzles: [
+          {
+            type: "mcq", q: "Rewrite 1 / √(x³) using a single exponent:",
+            opts: ["x^(3/2)", "x^(−3/2)", "x^(−2/3)", "x^(−3)"], ans: 1,
+            hint: "Square root is power 1/2; being in the denominator makes the exponent negative.",
+            explain: "√(x³) = x^(3/2), so 1 / x^(3/2) = x^(−3/2)."
+          },
+          {
+            type: "input", q: "Evaluate:   log₂(32)",
+            ans: ["5"],
+            hint: "Ask: 2 raised to what power equals 32?",
+            explain: "2⁵ = 32, so log₂(32) = 5."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: Simplify   ln(e⁵) + e^(ln 3)",
+            opts: ["8", "15", "e⁸", "5 + e³"], ans: 0,
+            hint: "ln and e^ are exact inverses: they cancel each other out!",
+            explain: "ln(e⁵) = 5 and e^(ln 3) = 3, so 5 + 3 = 8."
+          }
+        ]
+      },
+
+      // ---------------- WORLD 3: GEOMETRY ----------------
+      {
+        id: 7, world: 2, title: "Euclid's Elements", viz: "euclidAngles",
+        story: "Around 300 BCE in Alexandria, Euclid compiled 'Elements', building all of geometry from just 5 simple axioms (postulates). From those tiny seeds, he proved that the interior angles of any flat triangle sum to 180° and established deductive proof as the gold standard of truth.",
+        formula: "Triangle Angle Sum: α + β + γ = 180°\nStraight Line: α + β = 180°\nParallel Lines: Alternate interior angles are equal",
+        puzzles: [
+          {
+            type: "input", q: "A triangle has angles 48° and 72°. What is the third angle (in degrees)?",
+            ans: ["60", "60°"],
+            hint: "All three angles of a Euclidean triangle add up to 180°.",
+            explain: "180° − (48° + 72°) = 180° − 120° = 60°."
+          },
+          {
+            type: "mcq", q: "Two parallel lines are cut by a transversal. One interior angle is 115°. What is its co-interior (same-side) partner?",
+            opts: ["115°", "65°", "75°", "90°"], ans: 1,
+            hint: "Same-side interior angles between parallel lines are supplementary (sum to 180°).",
+            explain: "180° − 115° = 65°."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: What is the sum of the interior angles of a regular hexagon (6 sides)?",
+            opts: ["540°", "720°", "900°", "1080°"], ans: 1,
+            hint: "A polygon with n sides can be split into (n − 2) triangles: (n − 2) × 180°.",
+            explain: "(6 − 2) × 180° = 4 × 180° = 720°."
+          }
+        ]
+      },
+      {
+        id: 8, world: 2, title: "The Pythagorean Theorem", viz: "pythagoras",
+        story: "Known to ancient Babylonians and Indian Baudhayana Sulba Sutras before Pythagoras, a² + b² = c² connects the legs of a right triangle to its hypotenuse. In coordinate geometry, it becomes the universal 2D distance formula used in every game engine and GPS.",
+        formula: "a² + b² = c²\nDistance: d = √[(x₂ − x₁)² + (y₂ − y₁)²]\nTriples: (3,4,5), (5,12,13), (8,15,17)",
+        puzzles: [
+          {
+            type: "input", q: "A right triangle has legs a = 5 and b = 12. What is the hypotenuse c?",
+            ans: ["13"],
+            hint: "Compute √(5² + 12²).",
+            explain: "5² + 12² = 25 + 144 = 169, and √169 = 13."
+          },
+          {
+            type: "mcq", q: "What is the distance between points (1, 2) and (4, 6)?",
+            opts: ["4", "5", "6", "7"], ans: 1,
+            hint: "Δx = 4 − 1 = 3 and Δy = 6 − 2 = 4. Recognize the 3-4-5 triangle!",
+            explain: "√(3² + 4²) = √(9 + 16) = √25 = 5."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: A 17-meter ladder leans against a wall, with its base 8 meters from the wall. How high up the wall does it reach?",
+            opts: ["12 m", "14 m", "15 m", "16 m"], ans: 2,
+            hint: "Here c = 17 and a = 8. Solve b = √(17² − 8²).",
+            explain: "√(289 − 64) = √225 = 15 meters."
+          }
+        ]
+      },
+      {
+        id: 9, world: 2, title: "Eratosthenes Measures the Earth", viz: "eratosthenes",
+        story: "In 240 BCE, Eratosthenes heard that at noon on the summer solstice in Syene, sunlight shone straight down a deep well (0° shadow). At the exact same moment 800 km north in Alexandria, a vertical stick cast a 7.2° shadow! Since 7.2° is 1/50th of a 360° circle, he multiplied 800 km × 50 to get ~40,000 km—astonishingly close to Earth's true circumference!",
+        formula: "Angle / 360° = Arc Distance / Circumference\n7.2° / 360° = 1 / 50\nC ≈ 50 × 800 km = 40,000 km",
+        puzzles: [
+          {
+            type: "mcq", q: "What fraction of a full 360° circle is Eratosthenes' shadow angle of 7.2°?",
+            opts: ["1/36", "1/50", "1/72", "1/100"], ans: 1,
+            hint: "Divide 360 by 7.2.",
+            explain: "360 / 7.2 = 50, so 7.2° is exactly 1/50th of a circle."
+          },
+          {
+            type: "input", q: "On an alien planet, two cities 500 km apart show a noon shadow angle difference of 9°. What is the planet's circumference (in km)?",
+            ans: ["20000", "20,000", "20000km"],
+            hint: "First find 360° / 9° = 40, then multiply by 500 km.",
+            explain: "360 / 9 = 40. Circumference = 40 × 500 = 20,000 km."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: If Earth's circumference is ~40,000 km, what is its approximate radius R? (Use π ≈ 3.14)",
+            opts: ["~3,185 km", "~6,370 km", "~12,740 km", "~20,000 km"], ans: 1,
+            hint: "Use C = 2πR, so R = 40,000 / (2 × 3.14).",
+            explain: "40,000 / 6.283 ≈ 6,366 km (true mean radius is 6,371 km!)."
+          }
+        ]
+      },
+
+      // ---------------- WORLD 4: TRIGONOMETRY ----------------
+      {
+        id: 10, world: 3, title: "SOH CAH TOA", viz: "trigTriangle",
+        story: "Trigonometry ('triangle measurement') links angles to side ratios in right triangles. Remember SOH-CAH-TOA: Sine = Opposite/Hypotenuse, Cosine = Adjacent/Hypotenuse, Tangent = Opposite/Adjacent. Special angles (30°, 45°, 60°) appear everywhere in physics and engineering.",
+        formula: "sin(θ) = Opp / Hyp\ncos(θ) = Adj / Hyp\ntan(θ) = Opp / Adj = sin(θ) / cos(θ)",
+        puzzles: [
+          {
+            type: "mcq", q: "In a 3-4-5 right triangle, if the side opposite angle θ is 3 and the hypotenuse is 5, what is sin(θ)?",
+            opts: ["3/4", "4/5", "3/5", "5/3"], ans: 2,
+            hint: "SOH: Sine = Opposite / Hypotenuse.",
+            explain: "sin(θ) = Opposite / Hypotenuse = 3/5 = 0.6."
+          },
+          {
+            type: "mcq", q: "What is the exact value of tan(45°)?",
+            opts: ["0", "1/2", "1", "√3"], ans: 2,
+            hint: "In a 45°-45°-90° triangle, the Opposite and Adjacent legs are equal!",
+            explain: "Since Opposite = Adjacent, tan(45°) = 1."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: For any angle θ, what is sin²(θ) + cos²(θ)?",
+            opts: ["0", "1", "tan(θ)", "2"], ans: 1,
+            hint: "Substitute Opp/Hyp and Adj/Hyp and apply the Pythagorean Theorem!",
+            explain: "(Opp² + Adj²) / Hyp² = Hyp² / Hyp² = 1 (The Pythagorean Identity)."
+          }
+        ]
+      },
+      {
+        id: 11, world: 3, title: "Measuring the Tallest Mountain", viz: "mountainTrig",
+        story: "During the 19th-century Great Trigonometrical Survey of India, Bengali mathematician Radhanath Sikdar used survey baselines and elevation angles from over 150 km away to calculate that 'Peak XV' was 29,000 feet tall—the highest mountain on Earth (Mount Everest)! Using tan(θ) = Height / Distance, you can measure peaks without ever climbing them.",
+        formula: "tan(θ) = Height / Horizontal Distance\nHeight = Distance × tan(θ)",
+        puzzles: [
+          {
+            type: "mcq", q: "Which Indian mathematician first calculated the height of Mount Everest (Peak XV) in 1852?",
+            opts: ["Srinivasa Ramanujan", "Radhanath Sikdar", "Aryabhata", "Bhaskara II"], ans: 1,
+            hint: "He was the Chief Computer of the Great Trigonometrical Survey of India in Kolkata.",
+            explain: "Radhanath Sikdar computed Peak XV's height using spherical trigonometry and atmospheric refraction corrections."
+          },
+          {
+            type: "input", q: "You stand 1,000 meters from a mountain's base and measure an elevation angle of 45° to the summit. How tall is the mountain (in meters)?",
+            ans: ["1000", "1,000", "1000m"],
+            hint: "Height = 1000 × tan(45°), and tan(45°) = 1.",
+            explain: "Height = 1,000 × 1 = 1,000 meters."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: From a distance of 10 km, a peak has an elevation angle of 30°. What is its height? (tan 30° = 1/√3 ≈ 0.577)",
+            opts: ["~5.77 km", "~8.66 km", "~10.0 km", "~17.3 km"], ans: 0,
+            hint: "Height = 10 km × tan(30°).",
+            explain: "10 × 0.577 = 5.77 km."
+          }
+        ]
+      },
+      {
+        id: 12, world: 3, title: "Sine Waves & Fourier", viz: "fourierWave",
+        story: "As a point spins around a circle, its height traces a smooth sine wave: y = A sin(ωt). In 1822, Joseph Fourier stunned the world by proving that ANY repeating wave—even a sharp square wave or a violin chord—can be built by adding simple sine waves together. This powers MP3s, JPEGs, Wi-Fi, and MRI scans!",
+        formula: "y(t) = A · sin(2πft + φ)\nA = Amplitude, f = Frequency, Period T = 1/f\nSquare Wave ≈ sin(x) + ⅓sin(3x) + ⅕sin(5x) + ...",
+        puzzles: [
+          {
+            type: "mcq", q: "For the wave y = 5 sin(2x), what is its Amplitude (peak height)?",
+            opts: ["2", "5", "10", "2π"], ans: 1,
+            hint: "In A sin(ωx), the number multiplying sin is the Amplitude A.",
+            explain: "The wave oscillates between +5 and −5, so its Amplitude is 5."
+          },
+          {
+            type: "mcq", q: "If a sound wave has frequency f = 4 Hz (4 cycles per second), what is its Period T (time for 1 cycle)?",
+            opts: ["4 seconds", "0.25 seconds", "0.5 seconds", "2 seconds"], ans: 1,
+            hint: "Period T = 1 / f.",
+            explain: "T = 1 / 4 = 0.25 seconds."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: According to Fourier's Theorem, adding odd harmonics sin(x) + (1/3)sin(3x) + (1/5)sin(5x) + ... converges to what shape?",
+            opts: ["A flat line", "A square wave", "A parabola", "A circle"], ans: 1,
+            hint: "Drag the Harmonics slider on the canvas above to 9 and watch the shape!",
+            explain: "Summing odd-harmonic sine waves with amplitudes 1/n builds a crisp square wave."
+          }
+        ]
+      },
+
+      // ---------------- WORLD 5: CALCULUS (MIT 18.01) ----------------
+      {
+        id: 13, world: 4, title: "Zeno & Limits", viz: "zenoLimit",
+        story: "Zeno's Paradox claimed Achilles can never finish a race because he must first cover 1/2, then 1/4, then 1/8... infinitely many steps! Limits resolve this: an infinite sum can converge to a finite number (1). In calculus, limits let us safely evaluate 0/0 expressions by approaching a point without dividing by zero.",
+        formula: "1/2 + 1/4 + 1/8 + ... = 1\nlim (h→0) [f(x+h) − f(x)] / h",
+        puzzles: [
+          {
+            type: "input", q: "What is the exact sum of the infinite geometric series:   1/2 + 1/4 + 1/8 + 1/16 + ... ?",
+            ans: ["1"],
+            hint: "Each step covers half of the remaining distance to 1.",
+            explain: "Using a/(1−r) with a = 1/2 and r = 1/2 gives (1/2)/(1/2) = 1."
+          },
+          {
+            type: "mcq", q: "Evaluate the limit:   lim (x → 3) of (x² − 9) / (x − 3)",
+            opts: ["0", "3", "6", "Undefined"], ans: 2,
+            hint: "Factor the numerator as (x − 3)(x + 3) and cancel (x − 3) before plugging in 3.",
+            explain: "(x − 3)(x + 3)/(x − 3) = x + 3. As x → 3, the limit is 3 + 3 = 6."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS (MIT 18.01): Evaluate   lim (h → 0) of [(x + h)² − x²] / h",
+            opts: ["0", "x", "2x", "x²"], ans: 2,
+            hint: "Expand (x+h)² = x² + 2xh + h², cancel x², factor out h, then set h = 0.",
+            explain: "h(2x + h)/h = 2x + h → 2x as h → 0. This is the derivative of x²!"
+          }
+        ]
+      },
+      {
+        id: 14, world: 4, title: "Derivatives (MIT 18.01)", viz: "derivativeTangent",
+        story: "The derivative f'(x) is the instantaneous rate of change—the exact slope of the tangent line at a single point. MIT 18.01 equips you with the Power Rule, Product Rule, Chain Rule, and Implicit Differentiation, which power everything from rocket trajectories to neural network backpropagation.",
+        formula: "d/dx [xⁿ] = n·xⁿ⁻¹  |  d/dx [e^(kx)] = k·e^(kx)\nProduct: (fg)' = f'g + fg'\nChain: d/dx [f(g(x))] = f'(g(x))·g'(x)",
+        puzzles: [
+          {
+            type: "mcq", q: "Using the Product & Chain Rules, find f'(x) for   f(x) = x² · e^(3x)",
+            opts: ["2x·e^(3x)", "e^(3x)(2x + 3x²)", "6x·e^(3x)", "x²·3e^(3x)"], ans: 1,
+            hint: "Let f = x² (f' = 2x) and g = e^(3x) (g' = 3e^(3x)). Apply f'g + fg'.",
+            explain: "2x·e^(3x) + x²·3e^(3x) = e^(3x)(2x + 3x²)."
+          },
+          {
+            type: "mcq", q: "Implicit Differentiation: For the circle x² + y² = 25, what is dy/dx?",
+            opts: ["x / y", "−x / y", "−y / x", "2x + 2y"], ans: 1,
+            hint: "Differentiate both sides with respect to x: 2x + 2y(dy/dx) = 0.",
+            explain: "2y(dy/dx) = −2x  ⇒  dy/dx = −x / y."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS (MIT 18.01 / AI): What is the derivative of the Sigmoid function σ(x) = 1 / (1 + e^(−x))?",
+            opts: ["σ(x)(1 − σ(x))", "1 − σ(x)", "−σ(x)²", "e^(−x)"], ans: 0,
+            hint: "Rewrite as (1 + e^(−x))⁻¹ and apply the Chain Rule.",
+            explain: "σ'(x) = e^(−x)/(1+e^(−x))² = [1/(1+e^(−x))]·[e^(−x)/(1+e^(−x))] = σ(x)(1 − σ(x))."
+          }
+        ]
+      },
+      {
+        id: 15, world: 4, title: "Integrals & Archimedes", viz: "riemannIntegral",
+        story: "2,000 years before calculus, Archimedes computed curved areas using the Method of Exhaustion—slicing shapes into infinitely thin strips. Today we call this the Definite Integral (Riemann Sum). The Fundamental Theorem of Calculus reveals that Integration is the exact reverse of Differentiation!",
+        formula: "∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C   (n ≠ −1)\nFTC: ∫ₐᵇ f(x) dx = F(b) − F(a)",
+        puzzles: [
+          {
+            type: "mcq", q: "Using the Reverse Power Rule, find the indefinite integral:   ∫ 3x² dx",
+            opts: ["6x + C", "x³ + C", "3x³ + C", "x² + C"], ans: 1,
+            hint: "Add 1 to the exponent (2+1=3) and divide by the new exponent (3).",
+            explain: "3 · (x³ / 3) + C = x³ + C. Check: d/dx(x³) = 3x²!"
+          },
+          {
+            type: "input", q: "Evaluate the definite integral (area under y = 2x from 0 to 3):   ∫₀³ 2x dx",
+            ans: ["9"],
+            hint: "Antiderivative of 2x is x². Compute F(3) − F(0).",
+            explain: "3² − 0² = 9 (which matches a triangle of base 3 and height 6: ½·3·6 = 9!)."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS (MIT 18.01): Find the exact area under y = x² from x = 0 to x = 3:   ∫₀³ x² dx",
+            opts: ["3", "6", "9", "27"], ans: 2,
+            hint: "Antiderivative is x³/3. Evaluate at 3 minus at 0.",
+            explain: "3³/3 − 0 = 27/3 = 9."
+          }
+        ]
+      },
+      {
+        id: 16, world: 4, title: "Newton vs. Leibniz", viz: "newtonLeibniz",
+        story: "In the late 1600s, Isaac Newton (England) and Gottfried Wilhelm Leibniz (Germany) independently invented Calculus—igniting a furious priority war at the Royal Society! Newton called derivatives 'fluxions' (ẋ) for physics, while Leibniz invented our beloved dy/dx and the elongated 'S' integral sign (∫).",
+        formula: "Newton: ẋ (velocity), ẍ (acceleration)\nLeibniz: dy/dx (derivative), ∫ y dx (integral)",
+        puzzles: [
+          {
+            type: "mcq", q: "Which notation was invented by Gottfried Wilhelm Leibniz and is still standard in calculus today?",
+            opts: ["ẋ (dot notation)", "dy/dx and ∫", "f'(x) (prime notation)", "∇ (del)"], ans: 1,
+            hint: "Leibniz's ∫ is an elongated 'S' for Summa (sum).",
+            explain: "Leibniz introduced dy/dx for differentials and ∫ for integration."
+          },
+          {
+            type: "mcq", q: "In Newton's physics notation, if x(t) = 5t² is position, what is the 'fluxion' ẋ (velocity)?",
+            opts: ["5t", "10t", "10", "5t³"], ans: 1,
+            hint: "ẋ simply means dx/dt—take the derivative with respect to time t.",
+            explain: "d/dt (5t²) = 10t."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: Why does Leibniz's Chain Rule (dy/dx = dy/du · du/dx) feel so intuitive?",
+            opts: ["The du terms appear to cancel like fractions", "It avoids using limits", "It only works for circles", "It removes all constants"], ans: 0,
+            hint: "Look closely at the numerator of the second term and denominator of the first.",
+            explain: "Leibniz's differential notation makes the Chain Rule mirror algebraic fraction cancellation."
+          }
+        ]
+      },
+
+      // ---------------- WORLD 6: PROBABILITY & WEIRD MATH ----------------
+      {
+        id: 17, world: 5, title: "Probability & Statistics", viz: "probDist",
+        story: "Born from 17th-century gambling letters between Pascal and Fermat, probability quantifies uncertainty. Expected Value tells you the long-run average payoff, while the famous Monty Hall Problem proves our intuition often fails on conditional probability!",
+        formula: "P(A) = Favorable / Total\nExpected Value: E[X] = Σ x · P(x)\nMonty Hall: Switching wins 2/3 of the time!",
+        puzzles: [
+          {
+            type: "mcq", q: "In the Monty Hall Problem (3 doors: 1 car, 2 goats), you pick Door 1. The host opens Door 3 revealing a goat. What is your probability of winning if you SWITCH to Door 2?",
+            opts: ["1/3", "1/2", "2/3", "3/4"], ans: 2,
+            hint: "Your first pick had a 2/3 chance of being a goat—meaning the car was in the other two doors 2/3 of the time!",
+            explain: "Switching wins 2/3 of the time; staying only wins 1/3 of the time."
+          },
+          {
+            type: "input", q: "A fair 6-sided die pays $6 if you roll a 6, and $0 otherwise. What is the Expected Value (in dollars) of one roll?",
+            ans: ["1", "$1"],
+            hint: "E[X] = ($6 × 1/6) + ($0 × 5/6).",
+            explain: "6 × (1/6) = $1 expected value per roll."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS: For the dataset [2, 3, 4, 5, 100], which measure best represents the typical value without being skewed by the outlier 100?",
+            opts: ["Mean (22.8)", "Median (4)", "Range (98)", "Sum (114)"], ans: 1,
+            hint: "The middle number when sorted is resistant to extreme outliers.",
+            explain: "The Median is 4, whereas the Mean is heavily pulled up to 22.8 by 100."
+          }
+        ]
+      },
+      {
+        id: 18, world: 5, title: "Weird Math: Primes, Graphs, Topology, Chaos & Infinity", viz: "weirdChaos",
+        story: "Welcome to the wild frontier! Euclid proved there are infinitely many primes. Euler invented Graph Theory by proving you can't cross Königsberg's 7 bridges once each. In Topology, a coffee mug and a donut are identical (1 hole = genus 1). Chaos Theory shows tiny changes explode (the logistic map), and Georg Cantor proved some infinities are bigger than others!",
+        formula: "Euclid's Primes: N = (p₁·p₂···pₖ) + 1\nLogistic Chaos: xₙ₊₁ = r · xₙ(1 − xₙ)\nCantor: |ℝ| > |ℕ|  (Uncountable > Countable)",
+        puzzles: [
+          {
+            type: "mcq", q: "Why did Leonhard Euler prove it is IMPOSSIBLE to cross all Seven Bridges of Königsberg exactly once?",
+            opts: ["There are too many islands", "More than 2 land areas have an odd number of bridges", "The river is too wide", "Graphs cannot have loops"], ans: 1,
+            hint: "An Eulerian path exists only if at most 2 vertices have an odd degree.",
+            explain: "All 4 land masses had an odd number of bridges (3, 3, 3, 5), making a single-pass walk impossible!"
+          },
+          {
+            type: "mcq", q: "In Topology, a coffee mug can be continuously deformed into a donut (torus) because both have:",
+            opts: ["The same volume", "Exactly 1 hole (genus 1)", "Flat sides", "Zero edges"], ans: 1,
+            hint: "Topology ignores stretching/bending and only counts holes!",
+            explain: "Both a mug (the handle) and a donut have genus = 1."
+          },
+          {
+            type: "mcq", boss: true, q: "CHAPTER BOSS (Grand Finale): According to Georg Cantor, how does the infinity of Real Numbers (ℝ) compare to the infinity of Counting Numbers (ℕ)?",
+            opts: ["They are the exact same size", "Real numbers are strictly LARGER (uncountable)", "Counting numbers are larger", "Infinity cannot be compared"], ans: 1,
+            hint: "Cantor's Diagonal Argument constructs a new real number missing from any infinite list!",
+            explain: "ℝ is uncountably infinite, strictly larger than the countable infinity of ℕ."
+          }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       2. STATE & LOCALSTORAGE PERSISTENCE
+       ========================================================================== */
+    const STORAGE_KEY = "math_odyssey_v1";
+    let state = {
+      xp: 0,
+      streak: 0,
+      stars: {}, // chapterId -> 0..3
+      currentChapter: 0
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore */ }
+    }
+
+    // Active puzzle session state
+    let activeTab = "codex"; // "codex" | "puzzles"
+    let puzzleIdx = 0;
+    let puzzleAnswered = false;
+    let chapterCorrectCount = 0;
+    let vizParam = 0.5; // Shared interactive slider value (0..1)
+    let animFrameId = null;
+
+    /* ==========================================================================
+       3. DOM REFERENCES
+       ========================================================================== */
+    const sidebar = document.getElementById("sidebar");
+    const worldList = document.getElementById("worldList");
+    const ambientGlow = document.getElementById("ambientGlow");
+    const xpVal = document.getElementById("xpVal");
+    const streakVal = document.getElementById("streakVal");
+    const starsVal = document.getElementById("starsVal");
+    const worldBadge = document.getElementById("worldBadge");
+    const chapterTitle = document.getElementById("chapterTitle");
+    const tabCodex = document.getElementById("tabCodex");
+    const tabPuzzles = document.getElementById("tabPuzzles");
+    const codexView = document.getElementById("codexView");
+    const puzzleView = document.getElementById("puzzleView");
+    const codexStory = document.getElementById("codexStory");
+    const codexFormula = document.getElementById("codexFormula");
+    const vizTitle = document.getElementById("vizTitle");
+    const vizControls = document.getElementById("vizControls");
+    const vizCanvas = document.getElementById("vizCanvas");
+    const ctx = vizCanvas.getContext("2d");
+
+    const puzzleActiveArea = document.getElementById("puzzleActiveArea");
+    const chapterSummary = document.getElementById("chapterSummary");
+    const puzzleCounter = document.getElementById("puzzleCounter");
+    const bossPill = document.getElementById("bossPill");
+    const puzzleProgressFill = document.getElementById("puzzleProgressFill");
+    const questionBox = document.getElementById("questionBox");
+    const optionsGrid = document.getElementById("optionsGrid");
+    const inputWrap = document.getElementById("inputWrap");
+    const quickInput = document.getElementById("quickInput");
+    const submitInputBtn = document.getElementById("submitInputBtn");
+    const hintBtn = document.getElementById("hintBtn");
+    const nextPuzzleBtn = document.getElementById("nextPuzzleBtn");
+    const feedbackBox = document.getElementById("feedbackBox");
+
+    /* ==========================================================================
+       4. UI RENDERING: SIDEBAR, HUD, CHAPTERS
+       ========================================================================== */
+    function getTotalStars() {
+      return Object.values(state.stars).reduce((a, b) => a + b, 0);
+    }
+
+    function updateHUD() {
+      xpVal.textContent = state.xp;
+      streakVal.textContent = state.streak;
+      starsVal.textContent = getTotalStars();
+    }
+
+    function renderSidebar() {
+      worldList.innerHTML = "";
+      WORLDS.forEach(w => {
+        const chaps = CHAPTERS.filter(c => c.world === w.id);
+        const earned = chaps.reduce((s, c) => s + (state.stars[c.id] || 0), 0);
+        const maxStars = chaps.length * 3;
+        const pct = Math.round((earned / maxStars) * 100);
+
+        const group = document.createElement("div");
+        group.className = "world-group";
+        group.innerHTML = `
+          <div class="world-header" style="color:${w.color}">
+            <span>${w.name}</span>
+            <span>${earned}/${maxStars}★</span>
+          </div>
+          <div class="world-bar">
+            <div class="world-bar-fill" style="width:${pct}%; background:${w.color}"></div>
+          </div>
+        `;
+
+        chaps.forEach(c => {
+          const st = state.stars[c.id] || 0;
+          const starHtml = [1, 2, 3].map(n =>
+            n <= st ? `★` : `<span class="empty">★</span>`
+          ).join("");
+
+          const btn = document.createElement("button");
+          btn.className = "chapter-item" + (c.id === state.currentChapter ? " active" : "");
+          btn.innerHTML = `
+            <span class="chap-num">${String(c.id + 1).padStart(2, "0")}</span>
+            <span class="chap-name">${c.title}</span>
+            <span class="chap-stars">${starHtml}</span>
+          `;
+          btn.onclick = () => {
+            selectChapter(c.id);
+            sidebar.classList.remove("open");
+          };
+          group.appendChild(btn);
+        });
+
+        worldList.appendChild(group);
+      });
+    }
+
+    function selectChapter(chapId, goToPuzzles = false) {
+      state.currentChapter = chapId;
+      saveState();
+
+      const chap = CHAPTERS[chapId];
+      const world = WORLDS[chap.world];
+
+      // Shift theme accent dynamically
+      document.documentElement.style.setProperty("--accent", world.color);
+      document.documentElement.style.setProperty("--accent-glow", world.glow);
+
+      worldBadge.textContent = world.name;
+      chapterTitle.textContent = `${chap.id + 1}. ${chap.title}`;
+      codexStory.textContent = chap.story;
+      codexFormula.textContent = chap.formula;
+
+      puzzleIdx = 0;
+      chapterCorrectCount = 0;
+      setupVisualizer(chap);
+      renderSidebar();
+      updateHUD();
+
+      switchTab(goToPuzzles ? "puzzles" : "codex");
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      tabCodex.classList.toggle("active", tab === "codex");
+      tabPuzzles.classList.toggle("active", tab === "puzzles");
+      codexView.style.display = tab === "codex" ? "block" : "none";
+      puzzleView.style.display = tab === "puzzles" ? "block" : "none";
+
+      if (tab === "puzzles") {
+        puzzleActiveArea.style.display = "block";
+        chapterSummary.style.display = "none";
+        loadPuzzle();
+      }
+    }
+
+    /* ==========================================================================
+       5. PUZZLE ENGINE (MCQ + QUICK INPUT + HINTS + SCORING)
+       ========================================================================== */
+    function loadPuzzle() {
+      const chap = CHAPTERS[state.currentChapter];
+      const p = chap.puzzles[puzzleIdx];
+      puzzleAnswered = false;
+
+      puzzleCounter.textContent = `Puzzle ${puzzleIdx + 1} of ${chap.puzzles.length}`;
+      bossPill.style.display = p.boss ? "inline-block" : "none";
+      puzzleProgressFill.style.width = `${(puzzleIdx / chap.puzzles.length) * 100}%`;
+      questionBox.textContent = p.q;
+
+      feedbackBox.style.display = "none";
+      nextPuzzleBtn.style.display = "none";
+      hintBtn.style.display = "inline-block";
+
+      if (p.type === "mcq") {
+        optionsGrid.style.display = "grid";
+        inputWrap.style.display = "none";
+        optionsGrid.innerHTML = "";
+        p.opts.forEach((opt, i) => {
+          const btn = document.createElement("button");
+          btn.className = "opt-btn";
+          btn.innerHTML = `<span class="opt-key">${i + 1}</span><span>${opt}</span>`;
+          btn.onclick = () => checkMCQ(i, btn);
+          optionsGrid.appendChild(btn);
+        });
+      } else {
+        optionsGrid.style.display = "none";
+        inputWrap.style.display = "flex";
+        quickInput.value = "";
+        quickInput.disabled = false;
+        submitInputBtn.disabled = false;
+        setTimeout(() => quickInput.focus(), 50);
+      }
+    }
+
+    function checkMCQ(choice, btn) {
+      if (puzzleAnswered) return;
+      puzzleAnswered = true;
+
+      const p = CHAPTERS[state.currentChapter].puzzles[puzzleIdx];
+      const btns = optionsGrid.querySelectorAll(".opt-btn");
+      btns.forEach(b => b.disabled = true);
+
+      const isCorrect = choice === p.ans;
+      if (isCorrect) {
+        btn.classList.add("correct");
+      } else {
+        btn.classList.add("wrong");
+        btns[p.ans].classList.add("correct");
+      }
+      finalizeAnswer(isCorrect, p);
+    }
+
+    function checkInput() {
+      if (puzzleAnswered) return;
+      const val = quickInput.value.trim().toLowerCase().replace(/\s+/g, "");
+      if (!val) return;
+      puzzleAnswered = true;
+      quickInput.disabled = true;
+      submitInputBtn.disabled = true;
+
+      const p = CHAPTERS[state.currentChapter].puzzles[puzzleIdx];
+      const isCorrect = p.ans.some(a => a.toLowerCase() === val);
+      finalizeAnswer(isCorrect, p);
+    }
+
+    function finalizeAnswer(isCorrect, p) {
+      if (isCorrect) {
+        chapterCorrectCount++;
+        state.streak++;
+        const gained = (p.boss ? 60 : 30) + Math.min(state.streak * 5, 50);
+        state.xp += gained;
+        showFeedback("ok", `✓ Correct! (+${gained} XP) — ${p.explain}`);
+      } else {
+        state.streak = 0;
+        const rightAns = p.type === "mcq" ? p.opts[p.ans] : p.ans[0];
+        showFeedback("err", `✕ Not quite (Answer: ${rightAns}). ${p.explain}`);
+      }
+
+      saveState();
+      updateHUD();
+      hintBtn.style.display = "none";
+      nextPuzzleBtn.style.display = "inline-block";
+      nextPuzzleBtn.textContent = puzzleIdx === 2 ? "Finish Chapter →" : "Next Puzzle →";
+    }
+
+    function showFeedback(type, text) {
+      feedbackBox.className = `feedback-box ${type}`;
+      feedbackBox.textContent = text;
+      feedbackBox.style.display = "block";
+    }
+
+    function finishChapter() {
+      puzzleProgressFill.style.width = "100%";
+      const prevStars = state.stars[state.currentChapter] || 0;
+      if (chapterCorrectCount > prevStars) {
+        state.stars[state.currentChapter] = chapterCorrectCount;
+        saveState();
+      }
+      renderSidebar();
+      updateHUD();
+
+      puzzleActiveArea.style.display = "none";
+      chapterSummary.style.display = "block";
+
+      const starsHtml = [1, 2, 3].map(n =>
+        n <= chapterCorrectCount ? "★" : `<span class="empty">★</span>`
+      ).join("");
+      document.getElementById("summaryStars").innerHTML = starsHtml;
+      document.getElementById("summaryHeadline").textContent =
+        chapterCorrectCount === 3 ? "Perfect Mastery!" : "Chapter Completed!";
+      document.getElementById("summarySub").textContent =
+        `You solved ${chapterCorrectCount} of 3 puzzles in "${CHAPTERS[state.currentChapter].title}".`;
+
+      const nextBtn = document.getElementById("nextChapBtn");
+      if (state.currentChapter < CHAPTERS.length - 1) {
+        nextBtn.textContent = `Next: ${CHAPTERS[state.currentChapter + 1].title} →`;
+        nextBtn.onclick = () => selectChapter(state.currentChapter + 1, false);
+      } else {
+        nextBtn.textContent = "🏆 View Grand Mathematician Certificate";
+        nextBtn.onclick = openCertificate;
+      }
+    }
+
+    /* ==========================================================================
+       6. LIVE HTML5 CANVAS VISUALIZERS (Tailored to every Chapter)
+       ========================================================================== */
+    function resizeCanvas() {
+      const rect = vizCanvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      vizCanvas.width = rect.width * dpr;
+      vizCanvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function setupVisualizer(chap) {
+      vizControls.innerHTML = "";
+      vizParam = 0.5;
+
+      const sliderConfigs = {
+        placeValue: { title: "Base-10 Place Value Explorer", label: "Number:", min: 100, max: 999, val: 342, step: 1 },
+        numberLine: { title: "Interactive Number Line", label: "Shift:", min: -10, max: 10, val: -4, step: 1 },
+        piCircle: { title: "Pi Unrolling Circle (C = πd)", label: "Roll:", min: 0, max: 100, val: 60, step: 1 },
+        complexPlane: { title: "Argand Complex Plane (Rotation by i)", label: "Angle θ:", min: 0, max: 360, val: 90, step: 5 },
+        balanceScale: { title: "Algebraic Balance Scale", label: "Test x:", min: 0, max: 10, val: 7, step: 1 },
+        cubicCurve: { title: "Depressed Cubic: y = x³ + px − q", label: "p:", min: -6, max: 6, val: -3, step: 0.5 },
+        expLog: { title: "Inverses: y = eˣ and y = ln(x)", label: "x:", min: -1.5, max: 2, val: 1, step: 0.1 },
+        euclidAngles: { title: "Euclid's Triangle (α + β + γ = 180°)", label: "Apex:", min: 20, max: 80, val: 50, step: 1 },
+        pythagoras: { title: "Pythagorean Squares (a² + b² = c²)", label: "Leg a:", min: 3, max: 8, val: 4, step: 0.5 },
+        eratosthenes: { title: "Eratosthenes: Syene Well vs Alexandria Shadow", label: "Shadow °:", min: 5, max: 25, val: 7.2, step: 0.2 },
+        trigTriangle: { title: "Right Triangle SOH-CAH-TOA", label: "Angle θ:", min: 15, max: 75, val: 35, step: 1 },
+        mountainTrig: { title: "Great Trigonometrical Survey (Peak XV)", label: "Elev °:", min: 15, max: 65, val: 30, step: 1 },
+        fourierWave: { title: "Fourier Synthesis: Building a Square Wave", label: "Harmonics:", min: 1, max: 11, val: 5, step: 2 },
+        zenoLimit: { title: "Zeno's Paradox: 1/2 + 1/4 + 1/8 + ... → 1", label: "Steps:", min: 1, max: 8, val: 5, step: 1 },
+        derivativeTangent: { title: "MIT 18.01: Live Tangent Line on y = x²", label: "Point x:", min: -2, max: 2, val: 1, step: 0.1 },
+        riemannIntegral: { title: "Archimedes & Riemann Sum under y = x²", label: "Rectangles:", min: 3, max: 30, val: 8, step: 1 },
+        newtonLeibniz: { title: "Newton (ẋ) vs Leibniz (dy/dx)", label: "Time t:", min: 0, max: 100, val: 40, step: 1 },
+        probDist: { title: "Bell Curve / Probability Distribution", label: "Spread σ:", min: 15, max: 60, val: 30, step: 1 },
+        weirdChaos: { title: "Chaos Theory: Logistic Map xₙ₊₁ = r·x(1−x)", label: "Rate r:", min: 2.5, max: 4.0, val: 3.7, step: 0.02 }
+      };
+
+      const cfg = sliderConfigs[chap.viz];
+      vizTitle.textContent = cfg.title;
+      vizParam = cfg.val;
+
+      const labelEl = document.createElement("span");
+      labelEl.textContent = `${cfg.label} ${cfg.val}`;
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = cfg.min;
+      slider.max = cfg.max;
+      slider.step = cfg.step;
+      slider.value = cfg.val;
+      slider.oninput = () => {
+        vizParam = parseFloat(slider.value);
+        labelEl.textContent = `${cfg.label} ${vizParam}`;
+      };
+
+      vizControls.appendChild(labelEl);
+      vizControls.appendChild(slider);
+    }
+
+    function drawLoop(time) {
+      const chap = CHAPTERS[state.currentChapter];
+      const accent = WORLDS[chap.world].color;
+      const W = vizCanvas.clientWidth;
+      const H = vizCanvas.clientHeight;
+      ctx.clearRect(0, 0, W, H);
+
+      // Subtle background grid
+      ctx.strokeStyle = "rgba(255,255,255,0.04)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+
+      const t = time * 0.001;
+      ctx.font = "12px ui-monospace, monospace";
+
+      switch (chap.viz) {
+        case "placeValue": {
+          const n = Math.round(vizParam);
+          const h = Math.floor(n / 100), tens = Math.floor((n % 100) / 10), ones = n % 10;
+          const cols = [
+            { label: "Hundreds (10²)", val: h, color: accent },
+            { label: "Tens (10¹)", val: tens, color: "#818cf8" },
+            { label: "Ones (10⁰)", val: ones, color: "#34d399" }
+          ];
+          cols.forEach((c, i) => {
+            const cx = W * (0.22 + i * 0.28);
+            ctx.fillStyle = "rgba(255,255,255,0.06)";
+            ctx.fillRect(cx - 55, 32, 110, 145);
+            ctx.strokeStyle = c.color;
+            ctx.strokeRect(cx - 55, 32, 110, 145);
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 36px system-ui";
+            ctx.textAlign = "center";
+            ctx.fillText(c.val, cx, 105);
+            ctx.fillStyle = c.color;
+            ctx.font = "11px ui-monospace";
+            ctx.fillText(c.label, cx, 155);
+          });
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "13px ui-monospace";
+          ctx.fillText(`${n} = ${h}×100 + ${tens}×10 + ${ones}×1`, W / 2, 202);
+          break;
+        }
+        case "numberLine": {
+          const midY = H / 2 + 10;
+          ctx.strokeStyle = "rgba(255,255,255,0.4)";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(30, midY); ctx.lineTo(W - 30, midY); ctx.stroke();
+          const step = (W - 80) / 20;
+          for (let i = -10; i <= 10; i += 2) {
+            const x = W / 2 + i * step;
+            ctx.beginPath(); ctx.moveTo(x, midY - 6); ctx.lineTo(x, midY + 6); ctx.stroke();
+            ctx.fillStyle = i === 0 ? "#fbbf24" : "#94a3b8";
+            ctx.textAlign = "center";
+            ctx.fillText(i, x, midY + 24);
+          }
+          const px = W / 2 + vizParam * step;
+          ctx.fillStyle = accent;
+          ctx.beginPath(); ctx.arc(px, midY, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.fillText(vizParam < 0 ? `Debt / Below Zero: ${vizParam}` : `Positive: +${vizParam}`, px, midY - 22);
+          break;
+        }
+        case "piCircle": {
+          const r = 34;
+          const startX = 70;
+          const dist = (vizParam / 100) * (2 * Math.PI * r);
+          const cx = startX + dist;
+          const cy = H / 2 + 20;
+          ctx.strokeStyle = "rgba(255,255,255,0.25)";
+          ctx.beginPath(); ctx.moveTo(startX, cy + r); ctx.lineTo(startX + 2 * Math.PI * r, cy + r); ctx.stroke();
+          ctx.strokeStyle = accent; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(startX, cy + r); ctx.lineTo(cx, cy + r); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+          const ang = dist / r + Math.PI / 2;
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "center";
+          ctx.fillText(`Unrolled Length = ${(dist / (2 * r)).toFixed(2)} × Diameter (Full = π ≈ 3.14)`, W / 2, 34);
+          break;
+        }
+        case "complexPlane": {
+          const cx = W / 2, cy = H / 2 + 5, r = 72;
+          ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(cx - 120, cy); ctx.lineTo(cx + 120, cy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx, cy - 85); ctx.lineTo(cx, cy + 85); ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.12)";
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+          const rad = (vizParam * Math.PI) / 180;
+          const px = cx + Math.cos(rad) * r, py = cy - Math.sin(rad) * r;
+          ctx.strokeStyle = accent; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+          ctx.fillText("Re", cx + 126, cy + 4); ctx.fillText("Im (i)", cx + 8, cy - 75);
+          ctx.textAlign = "center";
+          ctx.fillText(`e^(i·${vizParam}°) = ${Math.cos(rad).toFixed(2)} + ${Math.sin(rad).toFixed(2)}i`, W / 2, 22);
+          break;
+        }
+        case "balanceScale": {
+          const left = 3 * vizParam - 7;
+          const right = 14;
+          const tilt = Math.max(-0.25, Math.min(0.25, (right - left) * 0.02));
+          ctx.save();
+          ctx.translate(W / 2, H / 2 + 25);
+          ctx.fillStyle = "rgba(255,255,255,0.2)";
+          ctx.beginPath(); ctx.moveTo(-18, 45); ctx.lineTo(18, 45); ctx.lineTo(0, 0); ctx.fill();
+          ctx.rotate(tilt);
+          ctx.strokeStyle = left === right ? "#10b981" : accent; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-120, 0); ctx.lineTo(120, 0); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`3(${vizParam}) − 7 = ${left}`, -95, -16);
+          ctx.fillText(`14`, 95, -16);
+          ctx.restore();
+          ctx.fillStyle = left === right ? "#10b981" : "#94a3b8";
+          ctx.textAlign = "center";
+          ctx.fillText(left === right ? "✓ BALANCED! x = 7" : "Adjust x to balance 3x − 7 = 14", W / 2, 26);
+          break;
+        }
+        case "cubicCurve": {
+          const cx = W / 2, cy = H / 2 + 10;
+          ctx.strokeStyle = "rgba(255,255,255,0.2)";
+          ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(W - 20, cy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx, 15); ctx.lineTo(cx, H - 15); ctx.stroke();
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let px = -140; px <= 140; px += 2) {
+            const x = px / 40;
+            const y = x * x * x + vizParam * x - 2;
+            const sy = cy - y * 14;
+            if (px === -140) ctx.moveTo(cx + px, sy); else ctx.lineTo(cx + px, sy);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "center";
+          ctx.fillText(`y = x³ + (${vizParam})x − 2`, W / 2, 24);
+          break;
+        }
+        case "expLog": {
+          const cx = W / 2, cy = H / 2 + 20, sc = 34;
+          ctx.strokeStyle = "rgba(255,255,255,0.2)";
+          ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(W - 20, cy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx, 10); ctx.lineTo(cx, H - 10); ctx.stroke();
+          // y = x mirror
+          ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.25)";
+          ctx.beginPath(); ctx.moveTo(cx - 100, cy + 100); ctx.lineTo(cx + 100, cy - 100); ctx.stroke();
+          ctx.setLineDash([]);
+          // e^x
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath();
+          for (let x = -2.5; x <= 2.2; x += 0.1) {
+            const sx = cx + x * sc, sy = cy - Math.exp(x) * sc;
+            if (x === -2.5) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          // ln(x)
+          ctx.strokeStyle = "#38bdf8"; ctx.beginPath();
+          for (let x = 0.1; x <= 5; x += 0.1) {
+            const sx = cx + x * sc, sy = cy - Math.log(x) * sc;
+            if (x === 0.1) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "left";
+          ctx.fillText(`e^(${vizParam}) = ${Math.exp(vizParam).toFixed(2)}`, 18, 24);
+          break;
+        }
+        case "euclidAngles": {
+          const ax = W * (vizParam / 100), ay = 40;
+          const bx = W * 0.25, by = H - 35;
+          const cx = W * 0.75, cy = H - 35;
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, cy); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = "rgba(16,185,129,0.12)"; ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText("α + β + γ = 180° (Invariant in Flat Space)", W / 2, 22);
+          break;
+        }
+        case "pythagoras": {
+          const a = vizParam * 12, b = 75;
+          const ox = W / 2 - 40, oy = H - 40;
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + b, oy); ctx.lineTo(ox, oy - a); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = "rgba(16,185,129,0.16)"; ctx.fill();
+          const c = Math.hypot(vizParam, 6.25).toFixed(2);
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`a = ${vizParam}, b = 6.25  ⇒  c = √(a² + b²) = ${c}`, W / 2, 26);
+          break;
+        }
+        case "eratosthenes": {
+          const cx = W / 2 - 40, cy = H / 2 + 5, R = 74;
+          // Sun rays
+          ctx.strokeStyle = "rgba(251,191,36,0.45)"; ctx.lineWidth = 1.5;
+          for (let y = cy - 60; y <= cy + 60; y += 30) {
+            ctx.beginPath(); ctx.moveTo(cx + 180, y); ctx.lineTo(cx + R + 10, y); ctx.stroke();
+          }
+          // Earth
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "rgba(16,185,129,0.12)"; ctx.fill();
+          // Syene (0 deg) & Alexandria (vizParam deg)
+          const rad = (vizParam * Math.PI) / 180;
+          ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(-rad) * (R + 22), cy + Math.sin(-rad) * (R + 22)); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "left";
+          ctx.fillText(`θ = ${vizParam}° → C ≈ ${Math.round((360 / vizParam) * 800).toLocaleString()} km`, 18, 24);
+          break;
+        }
+        case "trigTriangle": {
+          const rad = (vizParam * Math.PI) / 180;
+          const adj = 130, opp = adj * Math.tan(rad);
+          const clampOpp = Math.min(opp, 130);
+          const ox = W / 2 - 70, oy = H - 35;
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + adj, oy); ctx.lineTo(ox + adj, oy - clampOpp); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`θ=${vizParam}° | sin=${Math.sin(rad).toFixed(2)} | cos=${Math.cos(rad).toFixed(2)} | tan=${Math.tan(rad).toFixed(2)}`, W / 2, 24);
+          break;
+        }
+        case "mountainTrig": {
+          const rad = (vizParam * Math.PI) / 180;
+          const base = 160, h = Math.min(base * Math.tan(rad), 135);
+          const ox = W / 2 - 90, oy = H - 30;
+          // Mountain silhouette
+          ctx.fillStyle = "rgba(245,158,11,0.16)";
+          ctx.beginPath(); ctx.moveTo(ox + base - 50, oy); ctx.lineTo(ox + base, oy - h); ctx.lineTo(ox + base + 60, oy); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = accent; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + base, oy); ctx.lineTo(ox + base, oy - h); ctx.closePath(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`Peak Height = 10 km × tan(${vizParam}°) = ${(10 * Math.tan(rad)).toFixed(2)} km`, W / 2, 24);
+          break;
+        }
+        case "fourierWave": {
+          const midY = H / 2 + 8;          ctx.strokeStyle = "rgba(255,255,255,0.15)";
+          ctx.beginPath(); ctx.moveTo(20, midY); ctx.lineTo(W - 20, midY); ctx.stroke();
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let px = 20; px < W - 20; px += 2) {
+            const x = ((px - 20) / (W - 40)) * Math.PI * 4 + t * 1.5;
+            let y = 0;
+            for (let n = 1; n <= vizParam; n += 2) {
+              y += (1 / n) * Math.sin(n * x);
+            }
+            const sy = midY - y * 65;
+            if (px === 20) ctx.moveTo(px, sy); else ctx.lineTo(px, sy);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "center";
+          ctx.fillText(`Summing Odd Harmonics up to n = ${vizParam} → Square Wave`, W / 2, 24);
+          break;
+        }
+        case "zenoLimit": {
+          const totalW = W - 80;
+          let curX = 40, rem = totalW, sum = 0;
+          for (let i = 1; i <= vizParam; i++) {
+            const w = rem / 2;
+            sum += 1 / Math.pow(2, i);
+            ctx.fillStyle = i % 2 === 0 ? "rgba(244,63,94,0.35)" : "rgba(56,189,248,0.35)";
+            ctx.fillRect(curX, H / 2 - 22, w - 2, 44);
+            ctx.strokeStyle = accent;
+            ctx.strokeRect(curX, H / 2 - 22, w - 2, 44);
+            curX += w;
+            rem -= w;
+          }
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`Steps = ${vizParam}  |  Total Distance Covered = ${sum.toFixed(4)} → 1.0000`, W / 2, 34);
+          break;
+        }
+        case "derivativeTangent": {
+          const cx = W / 2, cy = H - 35, scX = 55, scY = 30;
+          ctx.strokeStyle = "rgba(255,255,255,0.2)";
+          ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(W - 20, cy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx, 15); ctx.lineTo(cx, H - 15); ctx.stroke();
+          // y = x^2
+          ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2; ctx.beginPath();
+          for (let x = -2.4; x <= 2.4; x += 0.1) {
+            const sx = cx + x * scX, sy = cy - x * x * scY;
+            if (x === -2.4) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          // Tangent line at vizParam
+          const x0 = vizParam, y0 = x0 * x0, m = 2 * x0;
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath();
+          const x1 = x0 - 1.2, y1 = y0 + m * (x1 - x0);
+          const x2 = x0 + 1.2, y2 = y0 + m * (x2 - x0);
+          ctx.moveTo(cx + x1 * scX, cy - y1 * scY);
+          ctx.lineTo(cx + x2 * scX, cy - y2 * scY);
+          ctx.stroke();
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath(); ctx.arc(cx + x0 * scX, cy - y0 * scY, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`At x = ${x0.toFixed(1)}, Instantaneous Slope f'(x) = 2x = ${m.toFixed(1)}`, W / 2, 24);
+          break;
+        }
+        case "riemannIntegral": {
+          const ox = 60, oy = H - 30, wSpan = W - 120, hSpan = 140;
+          const n = Math.round(vizParam);
+          let area = 0;
+          const dx = 3 / n;
+          for (let i = 0; i < n; i++) {
+            const x = i * dx;
+            const y = x * x;
+            area += y * dx;
+            const rx = ox + (x / 3) * wSpan;
+            const rw = (dx / 3) * wSpan;
+            const rh = (y / 9) * hSpan;
+            ctx.fillStyle = "rgba(244,63,94,0.28)";
+            ctx.fillRect(rx, oy - rh, rw - 1, rh);
+            ctx.strokeStyle = accent;
+            ctx.strokeRect(rx, oy - rh, rw - 1, rh);
+          }
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`Riemann Sum (${n} rects) ≈ ${area.toFixed(2)}  |  Exact ∫₀³ x² dx = 9.00`, W / 2, 24);
+          break;
+        }
+        case "newtonLeibniz": {
+          const x = 50 + (vizParam / 100) * (W - 100);
+          const y = H / 2 + 15;
+          ctx.strokeStyle = "rgba(255,255,255,0.2)";
+          ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke();
+          ctx.fillStyle = accent;
+          ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`Newton: ẋ (Fluxion)   ≡   Leibniz: dx/dt (Differential)`, W / 2, 36);
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText(`Position t = ${vizParam}%`, x, y - 20);
+          break;
+        }
+        case "probDist": {
+          const cx = W / 2, baseY = H - 30, sigma = vizParam;
+          ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath();
+          for (let px = 30; px <= W - 30; px += 2) {
+            const z = (px - cx) / sigma;
+            const y = Math.exp(-0.5 * z * z) * 130;
+            if (px === 30) ctx.moveTo(px, baseY - y); else ctx.lineTo(px, baseY - y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "center";
+          ctx.fillText(`Normal Distribution (Mean μ = 0, Spread σ = ${sigma})`, W / 2, 24);
+          break;
+        }
+        case "weirdChaos": {
+          const r = vizParam;
+          let x = 0.5;
+          ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.beginPath();
+          for (let i = 0; i < 60; i++) {
+            const px = 30 + (i / 59) * (W - 60);
+            const py = H - 25 - x * (H - 65);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            x = r * x * (1 - x);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+          ctx.fillText(`Logistic Map xₙ₊₁ = ${r.toFixed(2)}·x(1−x)  ${r > 3.57 ? "— CHAOS!" : "— Stable/Periodic"}`, W / 2, 22);
+          break;
+        }
+      }
+
+      animFrameId = requestAnimationFrame(drawLoop);
+    }
+
+    /* ==========================================================================
+       7. MODALS, EVENTS & KEYBOARD SHORTCUTS
+       ========================================================================== */
+    function openCertificate() {
+      const totalStars = getTotalStars();
+      const cleared = Object.values(state.stars).filter(s => s > 0).length;
+      let rank = "Apprentice Counter";
+      if (totalStars >= 50) rank = "Grand Mathematician (MIT 18.01 & Beyond)";
+      else if (totalStars >= 35) rank = "Calculus Architect";
+      else if (totalStars >= 20) rank = "Geometry & Trig Navigator";
+      else if (totalStars >= 8) rank = "Algebra Alchemist";
+
+      document.getElementById("certRank").textContent = rank;
+      document.getElementById("certDesc").textContent =
+        totalStars === 57
+          ? "Extraordinary! You have achieved 100% 3-star mastery across all 19 chapters from Counting to Chaos."
+          : "Keep conquering chapters across all 6 Worlds to unlock the Grand Mathematician title!";
+      document.getElementById("certStars").textContent = `${totalStars} / 57`;
+      document.getElementById("certXP").textContent = state.xp;
+      document.getElementById("certChaps").textContent = `${cleared} / 19`;
+      document.getElementById("certModal").classList.add("open");
+    }
+
+    // Event bindings
+    document.getElementById("menuBtn").onclick = () => sidebar.classList.add("open");
+    document.getElementById("closeDrawerBtn").onclick = () => sidebar.classList.remove("open");
+    tabCodex.onclick = () => switchTab("codex");
+    tabPuzzles.onclick = () => switchTab("puzzles");
+    document.getElementById("startPuzzlesBtn").onclick = () => switchTab("puzzles");
+    submitInputBtn.onclick = checkInput;
+
+    hintBtn.onclick = () => {
+      const p = CHAPTERS[state.currentChapter].puzzles[puzzleIdx];
+      showFeedback("hint", `💡 Hint: ${p.hint}`);
+    };
+
+    nextPuzzleBtn.onclick = () => {
+      if (puzzleIdx < 2) {
+        puzzleIdx++;
+        loadPuzzle();
+      } else {
+        finishChapter();
+      }
+    };
+
+    document.getElementById("retryChapBtn").onclick = () => {
+      puzzleIdx = 0;
+      chapterCorrectCount = 0;
+      switchTab("puzzles");
+    };
+
+    document.getElementById("certBtn").onclick = openCertificate;
+    document.getElementById("closeCertBtn").onclick = () => document.getElementById("certModal").classList.remove("open");
+
+    document.getElementById("resetBtn").onclick = () => document.getElementById("resetModal").classList.add("open");
+    document.getElementById("cancelResetBtn").onclick = () => document.getElementById("resetModal").classList.remove("open");
+    document.getElementById("confirmResetBtn").onclick = () => {
+      state = { xp: 0, streak: 0, stars: {}, currentChapter: 0 };
+      saveState();
+      document.getElementById("resetModal").classList.remove("open");
+      selectChapter(0, false);
+    };
+
+    // Keyboard shortcuts: 1-4 select, H hint, Enter submit/next
+    window.addEventListener("keydown", (e) => {
+      if (activeTab !== "puzzles" || chapterSummary.style.display === "block") return;
+      const p = CHAPTERS[state.currentChapter].puzzles[puzzleIdx];
+
+      if (e.key.toLowerCase() === "h" && !puzzleAnswered && document.activeElement !== quickInput) {
+        hintBtn.click();
+      } else if (!puzzleAnswered && p.type === "mcq" && ["1", "2", "3", "4"].includes(e.key)) {
+        const btns = optionsGrid.querySelectorAll(".opt-btn");
+        if (btns[Number(e.key) - 1]) btns[Number(e.key) - 1].click();
+      } else if (e.key === "Enter") {
+        if (!puzzleAnswered && p.type === "input") {
+          checkInput();
+        } else if (puzzleAnswered) {
+          nextPuzzleBtn.click();
+        }
+      }
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    // Boot sequence
+    window.onload = () => {
+      loadState();
+      resizeCanvas();
+      selectChapter(state.currentChapter || 0, false);
+      animFrameId = requestAnimationFrame(drawLoop);
+    };
+  </script>
+</body>
+</html>
